@@ -3,7 +3,7 @@ require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') }
 const { program } = require('commander');
 const { createClient, fetchPosts } = require('./reddit');
 const { createOpenAIClient, classifyPosts } = require('./classifier');
-const { saveResults, log } = require('./utils');
+const { saveResults, saveCsv, saveMarkdownReport, printBlockSummary, log } = require('./utils');
 const { SUBREDDITS, DEFAULTS } = require('./config');
 
 program
@@ -12,6 +12,7 @@ program
   .option('-l, --limit <number>', 'posts per subreddit', String(DEFAULTS.limit))
   .option('-t, --timeframe <period>', 'timeframe for top sort: hour, day, week, month, year, all', DEFAULTS.timeframe)
   .option('--concurrency <number>', 'parallel OpenAI requests', '3')
+  .option('-f, --format <type>', 'output format: json, csv, md', 'json')
   .option('--no-classify', 'skip classification, only fetch posts')
   .parse();
 
@@ -70,7 +71,25 @@ async function main() {
     posts: classifiedPosts,
   };
 
-  const filepath = saveResults(output);
+  if (opts.classify !== false) {
+    printBlockSummary(classifiedPosts, log);
+  }
+
+  const format = (opts.format || 'json').toLowerCase();
+  let filepath;
+  switch (format) {
+    case 'csv':
+      filepath = saveCsv(classifiedPosts);
+      break;
+    case 'md':
+    case 'markdown':
+      filepath = saveMarkdownReport(output);
+      break;
+    case 'json':
+    default:
+      filepath = saveResults(output);
+      break;
+  }
   log(`Results saved to ${filepath}`);
 }
 

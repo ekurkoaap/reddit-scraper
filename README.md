@@ -37,6 +37,10 @@ node src/index.js --subreddit relationship_advice --sort top --limit 10 --timefr
 # Fetch posts only, skip classification
 node src/index.js --subreddit dating_advice --no-classify
 
+# Export as a Markdown report grouped by block (or CSV)
+node src/index.js --subreddit relationship_advice --format md
+node src/index.js --subreddit relationship_advice --format csv
+
 # All default subreddits
 node src/index.js
 ```
@@ -50,6 +54,7 @@ node src/index.js
 | `-l, --limit` | Posts per subreddit | 25 |
 | `-t, --timeframe` | Timeframe for top: hour, day, week, month, year, all | week |
 | `--concurrency` | Parallel OpenAI requests | 3 |
+| `-f, --format` | Output format: json, csv, md | json |
 | `--no-classify` | Skip classification | false |
 
 ## LoveSeek Blocks
@@ -67,4 +72,10 @@ node src/index.js
 
 ## Output
 
-Results are saved to `output/` as JSON files with a timestamp in the filename.
+Results are saved to `output/` with a timestamp in the filename. Choose the format with `--format`:
+
+- `json` (default) — full structured data with metadata
+- `csv` — flat table, handy for spreadsheets
+- `md` — a Markdown report grouped by LoveSeek block, sorted by score, with summaries and content ideas
+
+After classification a per-block summary is also printed to the console.
