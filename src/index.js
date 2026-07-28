@@ -12,6 +12,7 @@ program
   .option('-l, --limit <number>', 'posts per subreddit', String(DEFAULTS.limit))
   .option('-t, --timeframe <period>', 'timeframe for top sort: hour, day, week, month, year, all', DEFAULTS.timeframe)
   .option('--concurrency <number>', 'parallel OpenAI requests', '3')
+  .option('--min-score <number>', 'skip posts below this upvote score', '0')
   .option('-f, --format <type>', 'output format: json, csv, md', 'json')
   .option('--no-classify', 'skip classification, only fetch posts')
   .parse();
@@ -22,6 +23,7 @@ async function main() {
   const subreddits = Array.isArray(opts.subreddit) ? opts.subreddit : [opts.subreddit];
   const limit = parseInt(opts.limit, 10);
   const concurrency = parseInt(opts.concurrency, 10);
+  const minScore = parseInt(opts.minScore, 10);
 
   log(`Starting scrape: ${subreddits.length} subreddit(s), sort=${opts.sort}, limit=${limit}`);
 
@@ -49,6 +51,17 @@ async function main() {
   }
 
   log(`Total posts fetched: ${allPosts.length}`);
+
+  if (minScore > 0) {
+    const before = allPosts.length;
+    allPosts = allPosts.filter((post) => post.score >= minScore);
+    log(`Filtered by min-score=${minScore}: ${allPosts.length}/${before} posts kept`);
+
+    if (allPosts.length === 0) {
+      log('No posts left after score filter.');
+      process.exit(1);
+    }
+  }
 
   let classifiedPosts = allPosts;
 
