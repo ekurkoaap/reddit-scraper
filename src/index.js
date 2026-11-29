@@ -5,6 +5,7 @@ const { createClient, fetchPosts } = require('./reddit');
 const { createOpenAIClient, classifyPosts } = require('./classifier');
 const { saveResults, saveCsv, saveMarkdownReport, printBlockSummary, log } = require('./utils');
 const { SUBREDDITS, DEFAULTS } = require('./config');
+const { validateOptions } = require('./validate');
 
 program
   .option('-s, --subreddit <names...>', 'subreddits to scrape', SUBREDDITS)
@@ -21,9 +22,7 @@ const opts = program.opts();
 
 async function main() {
   const subreddits = Array.isArray(opts.subreddit) ? opts.subreddit : [opts.subreddit];
-  const limit = parseInt(opts.limit, 10);
-  const concurrency = parseInt(opts.concurrency, 10);
-  const minScore = parseInt(opts.minScore, 10);
+  const { limit, concurrency, minScore, format } = validateOptions(opts);
 
   log(`Starting scrape: ${subreddits.length} subreddit(s), sort=${opts.sort}, limit=${limit}`);
 
@@ -88,7 +87,6 @@ async function main() {
     printBlockSummary(classifiedPosts, log);
   }
 
-  const format = (opts.format || 'json').toLowerCase();
   let filepath;
   switch (format) {
     case 'csv':
