@@ -3,7 +3,7 @@ require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') }
 const { program } = require('commander');
 const { createClient, fetchPosts } = require('./reddit');
 const { createOpenAIClient, classifyPosts } = require('./classifier');
-const { saveResults, saveCsv, saveMarkdownReport, printBlockSummary, log } = require('./utils');
+const { saveResults, saveCsv, saveMarkdownReport, printBlockSummary, log, debug, setLogLevel } = require('./utils');
 const { SUBREDDITS, DEFAULTS } = require('./config');
 const { validateOptions } = require('./validate');
 
@@ -17,9 +17,13 @@ program
   .option('-f, --format <type>', 'output format: json, csv, md', 'json')
   .option('--delay <ms>', 'pause between subreddit requests, in milliseconds', '1000')
   .option('--no-classify', 'skip classification, only fetch posts')
+  .option('-q, --quiet', 'print errors only')
+  .option('-v, --verbose', 'print debug details')
   .parse();
 
 const opts = program.opts();
+if (opts.quiet) setLogLevel('quiet');
+else if (opts.verbose) setLogLevel('debug');
 
 async function main() {
   const subreddits = Array.isArray(opts.subreddit) ? opts.subreddit : [opts.subreddit];
@@ -38,6 +42,7 @@ async function main() {
       await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
     log(`Fetching r/${sub}...`);
+    debug(`  sort=${opts.sort} limit=${limit} timeframe=${opts.timeframe}`);
     try {
       const posts = await fetchPosts(reddit, sub, {
         sort: opts.sort,

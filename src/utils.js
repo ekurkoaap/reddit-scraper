@@ -20,9 +20,23 @@ function saveResults(data, prefix = 'scrape') {
   return filepath;
 }
 
-function log(message) {
+const LEVELS = { quiet: 0, info: 1, debug: 2 };
+let currentLevel = LEVELS.info;
+
+/** Sets how much is printed: 'quiet' (errors only), 'info' (default) or 'debug'. */
+function setLogLevel(name) {
+  if (!(name in LEVELS)) throw new Error(`Unknown log level: ${name}`);
+  currentLevel = LEVELS[name];
+}
+
+function log(message, level = 'info') {
+  if (LEVELS[level] > currentLevel) return;
   const time = new Date().toLocaleTimeString();
   console.log(`[${time}] ${message}`);
+}
+
+function debug(message) {
+  log(message, 'debug');
 }
 
 function csvEscape(value) {
@@ -114,5 +128,7 @@ module.exports = {
   summarizeByBlock,
   printBlockSummary,
   log,
+  debug,
+  setLogLevel,
   OUTPUT_DIR,
 };
