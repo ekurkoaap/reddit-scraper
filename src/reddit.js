@@ -1,8 +1,9 @@
 const Snoowrap = require('snoowrap');
+const { version } = require('../package.json');
 
 function createClient() {
   return new Snoowrap({
-    userAgent: 'LoveSeekScraper/1.0',
+    userAgent: `LoveSeekScraper/${version}`,
     clientId: process.env.REDDIT_CLIENT_ID,
     clientSecret: process.env.REDDIT_CLIENT_SECRET,
     username: process.env.REDDIT_USERNAME,
