@@ -36,13 +36,28 @@ async function classifyPost(openai, post) {
   });
 
   const content = response.choices[0].message.content.trim();
-
-  try {
-    return JSON.parse(content);
-  } catch {
+  const result = parseClassification(content);
+  if (!result) {
     console.error(`  Failed to parse GPT response for post ${post.id}:`, content);
+  }
+  return result;
+}
+
+/**
+ * Reads the model's answer: tolerates a ```json fence around it, and rejects a block
+ * number outside 1..BLOCKS.length; the block name is taken from config, not from the model.
+ */
+function parseClassification(content) {
+  const unfenced = content.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  let parsed;
+  try {
+    parsed = JSON.parse(unfenced);
+  } catch {
     return null;
   }
+  const block = BLOCKS.find((b) => b.id === Number(parsed.block));
+  if (!block) return null;
+  return { ...parsed, block: block.id, block_name: block.name };
 }
 
 async function classifyPosts(openai, posts, { concurrency = 3 } = {}) {
@@ -76,4 +91,4 @@ async function classifyPosts(openai, posts, { concurrency = 3 } = {}) {
   return results;
 }
 
-module.exports = { createOpenAIClient, classifyPost, classifyPosts };
+module.exports = { createOpenAIClient, classifyPost, classifyPosts, parseClassification };
