@@ -74,6 +74,14 @@ function saveMarkdownReport(output, prefix = 'scrape') {
   lines.push('');
   lines.push('## Posts by block');
   lines.push('');
+  lines.push('| Block | Posts | Avg score | Top score |');
+  lines.push('|-------|-------|-----------|-----------|');
+  for (const g of groups) {
+    const scores = g.posts.map((p) => p.score || 0);
+    const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+    lines.push(`| ${g.block_name} | ${g.posts.length} | ${avg} | ${Math.max(0, ...scores)} |`);
+  }
+  lines.push('');
   for (const g of groups) {
     lines.push(`### ${g.block_name} — ${g.posts.length} post(s)`);
     lines.push('');
