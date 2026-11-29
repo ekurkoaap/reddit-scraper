@@ -53,9 +53,33 @@ node src/index.js
 | `--sort` | Sort type: hot, new, top | top |
 | `-l, --limit` | Posts per subreddit | 25 |
 | `-t, --timeframe` | Timeframe for top: hour, day, week, month, year, all | week |
-| `--concurrency` | Parallel OpenAI requests | 3 |
+| `--concurrency` | Parallel OpenAI requests (1–20) | 3 |
+| `--min-score` | Skip posts below this upvote score | 0 |
 | `-f, --format` | Output format: json, csv, md | json |
+| `--delay` | Pause between subreddit requests, ms | 1000 |
+| `--cache` | Reuse fetched posts younger than this many minutes (0 = off) | 0 |
 | `--no-classify` | Skip classification | false |
+| `-q, --quiet` | Print errors only | — |
+| `-v, --verbose` | Print debug details | — |
+
+Options are checked before the first request: an unknown sort, timeframe or
+format, or a limit outside 1–1000, stops the run with a clear message.
+
+### Reliability
+
+- Requests that fail with 429 or a 5xx status are retried up to three times,
+  waiting 1, 2 and 4 seconds.
+- Posts that come back from several subreddits (crossposts) are kept once.
+- The model's answer is accepted only with a known block number (1–10); the
+  block name always comes from `src/config.js`.
+
+## Tests
+
+```bash
+npm test
+```
+
+Uses the built-in `node:test` runner; no extra dependencies.
 
 ## LoveSeek Blocks
 
@@ -76,6 +100,6 @@ Results are saved to `output/` with a timestamp in the filename. Choose the form
 
 - `json` (default) — full structured data with metadata
 - `csv` — flat table, handy for spreadsheets
-- `md` — a Markdown report grouped by LoveSeek block, sorted by score, with summaries and content ideas
+- `md` — a Markdown report grouped by LoveSeek block, sorted by score, with summaries and content ideas; it opens with a table of posts, average and top score per block
 
 After classification a per-block summary is also printed to the console.
