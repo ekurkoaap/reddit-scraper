@@ -10,7 +10,35 @@ function createClient() {
   });
 }
 
-async function fetchPosts(reddit, subreddit, { sort = 'top', limit = 25, timeframe = 'week' } = {}) {
+const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function withRetry(fn, { retries = 3, baseDelayMs = 1000 } = {}) {
+  let attempt = 0;
+  for (;;) {
+    try {
+      return await fn();
+    } catch (err) {
+      const status = err.statusCode || (err.response && err.response.status);
+      if (attempt >= retries || (status && !RETRYABLE_STATUS.has(status))) {
+        throw err;
+      }
+      const delay = baseDelayMs * 2 ** attempt;
+      console.warn(`  Request failed (${status || err.message}), retrying in ${delay} ms...`);
+      await sleep(delay);
+      attempt += 1;
+    }
+  }
+}
+
+async function fetchPosts(reddit, subreddit, opts = {}) {
+  return withRetry(() => fetchPostsOnce(reddit, subreddit, opts));
+}
+
+async function fetchPostsOnce(reddit, subreddit, { sort = 'top', limit = 25, timeframe = 'week' } = {}) {
   let listing;
 
   const sub = reddit.getSubreddit(subreddit);
@@ -39,4 +67,4 @@ async function fetchPosts(reddit, subreddit, { sort = 'top', limit = 25, timefra
   }));
 }
 
-module.exports = { createClient, fetchPosts };
+module.exports = { createClient, fetchPosts, withRetry };
