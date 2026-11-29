@@ -15,6 +15,7 @@ program
   .option('--concurrency <number>', 'parallel OpenAI requests', '3')
   .option('--min-score <number>', 'skip posts below this upvote score', '0')
   .option('-f, --format <type>', 'output format: json, csv, md', 'json')
+  .option('--delay <ms>', 'pause between subreddit requests, in milliseconds', '1000')
   .option('--no-classify', 'skip classification, only fetch posts')
   .parse();
 
@@ -29,7 +30,13 @@ async function main() {
   const reddit = createClient();
   let allPosts = [];
 
-  for (const sub of subreddits) {
+  const delayMs = Math.max(0, parseInt(opts.delay, 10) || 0);
+
+  for (const [i, sub] of subreddits.entries()) {
+    if (i > 0 && delayMs > 0) {
+      // Reddit allows about 60 requests a minute per OAuth client; stay well below it.
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
     log(`Fetching r/${sub}...`);
     try {
       const posts = await fetchPosts(reddit, sub, {
