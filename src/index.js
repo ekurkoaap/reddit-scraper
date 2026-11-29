@@ -49,6 +49,14 @@ async function main() {
     process.exit(1);
   }
 
+  // A crosspost or a post fetched under two sorts comes back more than once.
+  const seen = new Set();
+  const fetched = allPosts.length;
+  allPosts = allPosts.filter((post) => (seen.has(post.id) ? false : seen.add(post.id)));
+  if (allPosts.length < fetched) {
+    log(`Removed ${fetched - allPosts.length} duplicate post(s)`);
+  }
+
   log(`Total posts fetched: ${allPosts.length}`);
 
   if (minScore > 0) {
