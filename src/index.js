@@ -6,6 +6,7 @@ const { createOpenAIClient, classifyPosts } = require('./classifier');
 const { saveResults, saveCsv, saveMarkdownReport, printBlockSummary, log, debug, setLogLevel } = require('./utils');
 const { SUBREDDITS, DEFAULTS } = require('./config');
 const { validateOptions } = require('./validate');
+const { cachedFetch } = require('./cache');
 
 program
   .option('-s, --subreddit <names...>', 'subreddits to scrape', SUBREDDITS)
@@ -17,6 +18,7 @@ program
   .option('-f, --format <type>', 'output format: json, csv, md', 'json')
   .option('--delay <ms>', 'pause between subreddit requests, in milliseconds', '1000')
   .option('--no-classify', 'skip classification, only fetch posts')
+  .option('--cache <minutes>', 'reuse fetched posts younger than this (0 = off)', '0')
   .option('-q, --quiet', 'print errors only')
   .option('-v, --verbose', 'print debug details')
   .parse();
@@ -35,6 +37,7 @@ async function main() {
   let allPosts = [];
 
   const delayMs = Math.max(0, parseInt(opts.delay, 10) || 0);
+  const cacheMinutes = Math.max(0, parseInt(opts.cache, 10) || 0);
 
   for (const [i, sub] of subreddits.entries()) {
     if (i > 0 && delayMs > 0) {
@@ -44,11 +47,16 @@ async function main() {
     log(`Fetching r/${sub}...`);
     debug(`  sort=${opts.sort} limit=${limit} timeframe=${opts.timeframe}`);
     try {
-      const posts = await fetchPosts(reddit, sub, {
-        sort: opts.sort,
-        limit,
-        timeframe: opts.timeframe,
-      });
+      const params = { sort: opts.sort, limit, timeframe: opts.timeframe };
+      const fetch = () => fetchPosts(reddit, sub, params);
+      let posts;
+      if (cacheMinutes > 0) {
+        const cached = await cachedFetch(sub, params, cacheMinutes, fetch);
+        posts = cached.posts;
+        if (cached.fromCache) debug(`  r/${sub} served from cache`);
+      } else {
+        posts = await fetch();
+      }
       log(`  Got ${posts.length} posts from r/${sub}`);
       allPosts.push(...posts);
     } catch (err) {
