@@ -8,6 +8,7 @@ const { SUBREDDITS, DEFAULTS } = require('./config');
 const { validateOptions } = require('./validate');
 const { cachedFetch } = require('./cache');
 const { filterByKeywords } = require('./filter');
+const { subredditStats, formatStats } = require('./stats');
 
 program
   .option('-s, --subreddit <names...>', 'subreddits to scrape', SUBREDDITS)
@@ -103,6 +104,10 @@ async function main() {
       log('No posts left after keyword filter.');
       process.exit(1);
     }
+  }
+
+  for (const line of formatStats(subredditStats(allPosts))) {
+    debug(`  ${line}`);
   }
 
   let classifiedPosts = allPosts;
