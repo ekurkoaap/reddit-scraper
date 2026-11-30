@@ -7,6 +7,7 @@ const { saveResults, saveCsv, saveMarkdownReport, printBlockSummary, log, debug,
 const { SUBREDDITS, DEFAULTS } = require('./config');
 const { validateOptions } = require('./validate');
 const { cachedFetch } = require('./cache');
+const { filterByKeywords } = require('./filter');
 
 program
   .option('-s, --subreddit <names...>', 'subreddits to scrape', SUBREDDITS)
@@ -19,6 +20,8 @@ program
   .option('--delay <ms>', 'pause between subreddit requests, in milliseconds', '1000')
   .option('--no-classify', 'skip classification, only fetch posts')
   .option('--cache <minutes>', 'reuse fetched posts younger than this (0 = off)', '0')
+  .option('--include <words...>', 'keep only posts that have one of these words or phrases')
+  .option('--exclude <words...>', 'drop posts that have any of these words or phrases')
   .option('-q, --quiet', 'print errors only')
   .option('-v, --verbose', 'print debug details')
   .parse();
@@ -86,6 +89,18 @@ async function main() {
 
     if (allPosts.length === 0) {
       log('No posts left after score filter.');
+      process.exit(1);
+    }
+  }
+
+  if (opts.include || opts.exclude) {
+    // Before classification: a dropped post costs no model call.
+    const { kept, dropped } = filterByKeywords(allPosts, { include: opts.include, exclude: opts.exclude });
+    log(`Filtered by keywords: ${kept.length}/${allPosts.length} posts kept (${dropped.exclude} excluded, ${dropped.include} without an included word)`);
+    allPosts = kept;
+
+    if (allPosts.length === 0) {
+      log('No posts left after keyword filter.');
       process.exit(1);
     }
   }
