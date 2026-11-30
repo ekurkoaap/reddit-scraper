@@ -55,15 +55,25 @@ node src/index.js
 | `-t, --timeframe` | Timeframe for top: hour, day, week, month, year, all | week |
 | `--concurrency` | Parallel OpenAI requests (1–20) | 3 |
 | `--min-score` | Skip posts below this upvote score | 0 |
+| `--include` | Keep only posts with one of these words or phrases (space-separated) | — |
+| `--exclude` | Drop posts with any of these words or phrases | — |
 | `-f, --format` | Output format: json, csv, md | json |
 | `--delay` | Pause between subreddit requests, ms | 1000 |
 | `--cache` | Reuse fetched posts younger than this many minutes (0 = off) | 0 |
 | `--no-classify` | Skip classification | false |
 | `-q, --quiet` | Print errors only | — |
-| `-v, --verbose` | Print debug details | — |
+| `-v, --verbose` | Print debug details and per-subreddit statistics | — |
 
 Options are checked before the first request: an unknown sort, timeframe or
 format, or a limit outside 1–1000, stops the run with a clear message.
+
+Keyword filters look at the title and the text, match whole words only
+(`ex` does not match `next`) and run before classification, so a dropped
+post costs no model call:
+
+```bash
+node src/index.js --exclude megathread "weekly thread" --include "first date"
+```
 
 ### Reliability
 
