@@ -35,3 +35,22 @@ test('formatStats gives one line a subreddit', () => {
     'r/crush: 2 posts, avg 20, median 20, best 40',
   ]);
 });
+
+test('scoreHistogram counts posts by band and keeps empty bands in between', () => {
+  const { scoreHistogram } = require('../src/stats');
+  const bands = scoreHistogram([{ score: 3 }, { score: 49 }, { score: 120 }, { score: -7 }, {}], 50);
+  assert.deepStrictEqual(bands, [
+    { from: 0, to: 49, posts: 4 },
+    { from: 50, to: 99, posts: 0 },
+    { from: 100, to: 149, posts: 1 },
+  ]);
+  assert.deepStrictEqual(scoreHistogram([]), []);
+  assert.throws(() => scoreHistogram([{ score: 1 }], 0));
+});
+
+test('formatHistogram scales bars to the fullest band', () => {
+  const { formatHistogram } = require('../src/stats');
+  const lines = formatHistogram([{ from: 0, to: 49, posts: 4 }, { from: 50, to: 99, posts: 1 }], 8);
+  assert.ok(lines[0].includes('######## 4'));
+  assert.ok(lines[1].includes('## 1'));
+});

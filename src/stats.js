@@ -43,4 +43,33 @@ function formatStats(stats) {
   return stats.map((s) => `r/${s.subreddit}: ${s.posts} posts, avg ${s.average}, median ${s.median}, best ${s.best.score}`);
 }
 
-module.exports = { subredditStats, topPosts, formatStats, median };
+/**
+ * How many posts fall into every band of score: bands are `width` points wide and start at zero,
+ * empty bands between the first and the last are kept, so the result can be drawn as it is.
+ */
+function scoreHistogram(posts, width = 50) {
+  if (!(width > 0)) throw new Error(`The width of a band must be positive: ${width}`);
+  const counts = new Map();
+  for (const post of posts) {
+    const band = Math.floor(Math.max(0, Number(post.score) || 0) / width);
+    counts.set(band, (counts.get(band) || 0) + 1);
+  }
+  if (counts.size === 0) return [];
+  const last = Math.max(...counts.keys());
+  const bands = [];
+  for (let band = 0; band <= last; band++) {
+    bands.push({ from: band * width, to: (band + 1) * width - 1, posts: counts.get(band) || 0 });
+  }
+  return bands;
+}
+
+/** The histogram as lines of text: a bar of `#` scaled to the fullest band. */
+function formatHistogram(bands, barWidth = 30) {
+  const most = Math.max(1, ...bands.map((b) => b.posts));
+  return bands.map((b) => {
+    const bar = '#'.repeat(Math.round((b.posts / most) * barWidth));
+    return `${String(b.from).padStart(5)}–${String(b.to).padEnd(5)} ${bar} ${b.posts}`;
+  });
+}
+
+module.exports = { subredditStats, topPosts, formatStats, median, scoreHistogram, formatHistogram };
